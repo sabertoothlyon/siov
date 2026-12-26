@@ -2,21 +2,27 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kāneʻohe Bay Vessel Weather</title>
 <style>
-:root{--bg:#eef1ed;--card:#fff;--ink:#202923;--muted:#5f6963;--line:#d9ded9;--warn:#8b2626}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
-.wrap{max-width:900px;margin:auto;padding:20px}h1{margin:0;font-size:1.6rem}h2{font-size:1.1rem;margin:24px 0 8px}
-.muted{color:var(--muted);font-size:.9rem}
-.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@600;700&display=swap');
+:root{--bg:#000d14;--card:rgba(0,20,35,.85);--ink:#e8f6ff;--muted:#7ab8cc;--line:rgba(0,212,255,.3);--blue:#00d4ff;--warn:#ff3333;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Share Tech Mono',monospace}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,212,255,.03) 2px,rgba(0,212,255,.03) 4px);pointer-events:none}
+.wrap{max-width:900px;margin:auto;padding:20px}
+h1,h2,.val{font-family:Rajdhani,sans-serif;font-weight:700}
+h1{margin:0;font-size:1.8rem;letter-spacing:3px;color:var(--blue);text-shadow:0 0 16px var(--blue)}
+h2{font-size:1.2rem;letter-spacing:2px;margin:24px 0 8px;color:var(--blue);border-bottom:1px solid var(--line)}
+.muted{color:var(--muted);font-size:.85rem}
+.box{background:var(--card);border:1px solid var(--line);padding:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.val{font-size:2.3rem;font-weight:700;line-height:1.15}
-.warn{border-color:var(--warn);border-left-width:8px;color:var(--warn);font-weight:600}
+.val{font-size:2.6rem;line-height:1.15;text-shadow:0 0 10px rgba(0,212,255,.6)}
+.warn{border-color:var(--warn);border-left-width:8px;color:var(--warn)}
 #alerts .box{margin-top:14px}
 .scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
-tr.warn{background:#fbeaea}
+th{color:var(--blue)}tr.warn{background:rgba(255,51,51,.15)}
 </style></head><body><div class="wrap">
 <h1>Kāneʻohe Bay Vessel Weather</h1>
 <div class="muted">Secret Island and Ocean Voyage · <span id="updated">Loading…</span></div>
 <div id="alerts"></div>
+<h2>Today at 9:30 AM and 12 PM</h2><div class="grid" id="checks">Loading…</div>
 <h2>Now</h2><div class="box" id="tidenow">Tide loading…</div><div class="box" id="obs" style="margin:10px 0">Measured wind loading…</div><div class="grid" id="now"></div>
 <h2>Tides, today and tomorrow</h2><div class="box scroll" id="tides">Loading…</div>
 <h2>Next 12 hours</h2><div class="box scroll" id="hours">Loading…</div>
@@ -26,7 +32,7 @@ tr.warn{background:#fbeaea}
 const LAT=21.5276497, LON=-157.8636652;
 // Enter approved operating limits in mph. null = no highlighting.
 const LIMITS={wind:null, gust:null};
-const WX=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,weather_code,visibility&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,precipitation_probability,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=Pacific%2FHonolulu&forecast_days=2`;
+const WX=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,weather_code,visibility&minutely_15=wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,precipitation_probability,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=Pacific%2FHonolulu&forecast_days=2`;
 const $=id=>document.getElementById(id), r=Math.round;
 const dir=d=>['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][r(d/22.5)%16];
 const kt=m=>r(m*0.869)+' kt';
@@ -36,9 +42,25 @@ const card=(label,val,sub,bad)=>`<div class="box ${bad?'warn':''}"><div>${label}
 async function get(u){const x=await fetch(u,{cache:'no-store'});if(!x.ok)throw Error(x.status);return x.json()}
 const hst=(plus=0)=>new Date(Date.now()+plus*864e5).toLocaleDateString('en-CA',{timeZone:'Pacific/Honolulu'});
 
+let M=null, TIDE=[];
+const ms=p=>new Date(p.t.replace(' ','T')+'-10:00').getTime();
+function level(t){
+  const n=TIDE.findIndex(p=>ms(p)>t); if(n<1)return null;
+  const a=TIDE[n-1],b=TIDE[n],f=(t-ms(a))/(ms(b)-ms(a));
+  return {h:+a.v+(b.v-a.v)*(1-Math.cos(Math.PI*f))/2, way:b.type==='H'?'rising':'falling'};
+}
+function checks(){
+  $('checks').innerHTML=[['09:30','9:30 AM'],['12:00','12 PM']].map(([k,label])=>{
+    const i=M?M.time.indexOf(hst()+'T'+k):-1, t=level(new Date(hst()+'T'+k+':00-10:00').getTime());
+    const w=i<0?null:M.wind_speed_10m[i], g=i<0?null:M.wind_gusts_10m[i];
+    const bad=w!==null&&(over(w,LIMITS.wind)||over(g,LIMITS.gust));
+    return card(label+' tide', t?t.h.toFixed(1)+' ft':'n/a', (t?t.way+'<br>':'')+(w===null?'Wind unavailable':`Forecast wind ${r(w)} mph ${dir(M.wind_direction_10m[i])}, gusts ${r(g)} mph`), bad);
+  }).join('');
+}
 async function weather(){
   try{
     const d=await get(WX), c=d.current, H=d.hourly;
+    M=d.minutely_15; checks();
     $('now').innerHTML=
       card('Forecast wind',r(c.wind_speed_10m)+' mph',`${kt(c.wind_speed_10m)} from ${dir(c.wind_direction_10m)}`,over(c.wind_speed_10m,LIMITS.wind))+
       card('Forecast gusts',r(c.wind_gusts_10m)+' mph',kt(c.wind_gusts_10m),over(c.wind_gusts_10m,LIMITS.gust))+
@@ -52,7 +74,7 @@ async function weather(){
     $('updated').textContent='Weather updated '+new Date().toLocaleString('en-US',{timeZone:'Pacific/Honolulu',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' HST';
   }catch(e){
     $('now').innerHTML='<div class="box warn">Weather did not load. Do not rely on this page; check the NWS marine forecast.</div>';
-    $('hours').textContent='Unavailable';$('updated').textContent='Weather unavailable';
+    $('hours').textContent='Unavailable';M=null;checks();$('updated').textContent='Weather unavailable';
   }
 }
 
@@ -62,15 +84,15 @@ async function tides(){
     try{
       const d=await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=kualoa&station=${id}&begin_date=${hst(-1).replaceAll('-','')}&end_date=${hst(1).replaceAll('-','')}&datum=MLLW&time_zone=lst_ldt&units=english&interval=hilo&format=json`);
       if(!d.predictions?.length)continue;
-      const ms=p=>new Date(p.t.replace(' ','T')+'-10:00').getTime(), now=Date.now(), n=d.predictions.findIndex(p=>ms(p)>now);
-      if(n>0){const a=d.predictions[n-1],b=d.predictions[n],f=(now-ms(a))/(ms(b)-ms(a)),h=+a.v+(b.v-a.v)*(1-Math.cos(Math.PI*f))/2;
-        $('tidenow').innerHTML=`<strong>Tide now about ${h.toFixed(1)} ft and ${b.type==='H'?'rising':'falling'}</strong> (estimated between NOAA highs and lows)`}
+      TIDE=d.predictions; checks();
+      const t=level(Date.now());
+      if(t)$('tidenow').innerHTML=`<strong>Tide now about ${t.h.toFixed(1)} ft and ${t.way}</strong> (estimated between NOAA highs and lows)`;
       $('tides').innerHTML='<table><tr><th>Day</th><th>Tide</th><th>Time</th><th>Height</th></tr>'+d.predictions.filter(p=>p.t.slice(0,10)>=hst()).map(p=>{const t=new Date(p.t.replace(' ','T')+'-10:00');
         return `<tr><td>${p.t.startsWith(hst())?'Today':'Tomorrow'}</td><td>${p.type==='H'?'High':'Low'}</td><td>${t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Pacific/Honolulu'})}</td><td>${(+p.v).toFixed(1)} ft</td></tr>`}).join('')+`</table><div class="muted">NOAA ${name} station</div>`;
       return;
     }catch(e){}
   }
-  $('tidenow').textContent='Tide level unavailable';$('tides').textContent='Tides did not load. Check NOAA Tides & Currents.';
+  TIDE=[];checks();$('tidenow').textContent='Tide level unavailable';$('tides').textContent='Tides did not load. Check NOAA Tides & Currents.';
 }
 
 async function alerts(){
