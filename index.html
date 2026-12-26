@@ -72,6 +72,7 @@ td,th{padding:.25vh 6px}p{margin:.8vh 0 0}
 .cam .screen iframe{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100cqw,177.78cqh);height:max(100cqh,56.25cqw);max-width:none;aspect-ratio:auto}
 .cam .screen video{object-fit:cover}
 .cam.big .screen video{object-fit:contain}
+@media (max-width:800px), (pointer:coarse) and (max-height:600px){.side{display:none}}
 </style></head><body><div class="layout"><aside class="side" id="left"></aside><div class="wrap">
 <h1>Kāneʻohe Bay Vessel Weather</h1>
 <div class="muted">Secret Island and Ocean Voyage · <span id="updated">Loading…</span></div>
@@ -104,7 +105,9 @@ const CAMERAS=[
   {name:'Camera 11',type:'youtube',src:'q63lQMuouYg',side:'right'}
 ];
 function cameras(){
+  const phone=matchMedia('(max-width:800px), (pointer:coarse) and (max-height:600px)').matches; // phones skip the side feeds to save data
   for(const c of CAMERAS){
+    if(phone&&c.side)continue;
     const f=document.createElement('figure');f.className='cam';
     f.innerHTML=`<figcaption>${c.name}${c.placeholder?' <span>(placeholder, not live)</span>':''}</figcaption>`;
     const fail=()=>{const n=f.querySelector('figcaption');if(!n.dataset.down){n.dataset.down=1;n.insertAdjacentHTML('beforeend',' <span>Feed unavailable</span>')}};
