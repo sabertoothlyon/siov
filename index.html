@@ -68,6 +68,10 @@ td,th{padding:.25vh 6px}p{margin:.8vh 0 0}
 @media (min-width:1200px) and (min-height:700px) and (pointer:fine){.cams .screen{aspect-ratio:auto}}
 @media (min-width:2400px) and (min-height:700px) and (pointer:fine){.side .screen{aspect-ratio:auto}}
 .cam.big .screen{flex:none;aspect-ratio:16/9}
+.screen{container-type:size}
+.cam .screen iframe{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(100cqw,177.78cqh);height:max(100cqh,56.25cqw);max-width:none;aspect-ratio:auto}
+.cam .screen video{object-fit:cover}
+.cam.big .screen video{object-fit:contain}
 </style></head><body><div class="layout"><aside class="side" id="left"></aside><div class="wrap">
 <h1>Kāneʻohe Bay Vessel Weather</h1>
 <div class="muted">Secret Island and Ocean Voyage · <span id="updated">Loading…</span></div>
