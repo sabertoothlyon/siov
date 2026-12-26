@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kāneʻohe Bay Vessel Weather</title>
+<style>
+:root{--bg:#eef1ed;--card:#fff;--ink:#202923;--muted:#5f6963;--line:#d9ded9;--warn:#8b2626}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:900px;margin:auto;padding:20px}h1{margin:0;font-size:1.6rem}h2{font-size:1.1rem;margin:24px 0 8px}
+.muted{color:var(--muted);font-size:.9rem}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.val{font-size:2.3rem;font-weight:700;line-height:1.15}
+.warn{border-color:var(--warn);border-left-width:8px;color:var(--warn);font-weight:600}
+#alerts .box{margin-top:14px}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+tr.warn{background:#fbeaea}
+</style></head><body><div class="wrap">
+<h1>Kāneʻohe Bay Vessel Weather</h1>
+<div class="muted">Secret Island and Ocean Voyage · <span id="updated">Loading…</span></div>
+<div id="alerts"></div>
+<h2>Now</h2><div class="grid" id="now"></div>
+<h2>Tides, today and tomorrow</h2><div class="box scroll" id="tides">Loading…</div>
+<h2>Next 12 hours</h2><div class="box scroll" id="hours">Loading…</div>
+<p class="muted">Wind and weather are model forecasts from Open-Meteo. Tides are NOAA predictions. Alerts are from the National Weather Service. Check conditions on the water; the captain makes the go/no-go call.</p>
+</div>
+<script>
+const LAT=21.5276497, LON=-157.8636652;
+// Enter approved operating limits in mph. null = no highlighting.
+const LIMITS={wind:null, gust:null};
+const WX=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,weather_code,visibility&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,precipitation_probability,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=Pacific%2FHonolulu&forecast_days=2`;
+const $=id=>document.getElementById(id), r=Math.round;
+const dir=d=>['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][r(d/22.5)%16];
+const kt=m=>r(m*0.869)+' kt';
+const sky=c=>c>=95?'Thunderstorm':c>=80?'Showers':c>=61?'Rain':c>=51?'Drizzle':c>=45?'Fog':c>=2?'Cloudy':'Clear';
+const over=(v,l)=>l!==null&&v>=l;
+const card=(label,val,sub,bad)=>`<div class="box ${bad?'warn':''}"><div>${label}</div><div class="val">${val}</div><div class="muted">${sub}</div></div>`;
+async function get(u){const x=await fetch(u,{cache:'no-store'});if(!x.ok)throw Error(x.status);return x.json()}
+const hst=(plus=0)=>new Date(Date.now()+plus*864e5).toLocaleDateString('en-CA',{timeZone:'Pacific/Honolulu'});
+
+async function weather(){
+  try{
+    const d=await get(WX), c=d.current, H=d.hourly;
+    $('now').innerHTML=
+      card('Sustained wind',r(c.wind_speed_10m)+' mph',`${kt(c.wind_speed_10m)} from ${dir(c.wind_direction_10m)}`,over(c.wind_speed_10m,LIMITS.wind))+
+      card('Gusts',r(c.wind_gusts_10m)+' mph',kt(c.wind_gusts_10m),over(c.wind_gusts_10m,LIMITS.gust))+
+      card('Temperature',r(c.temperature_2m)+'°F','Air')+
+      card('UV index',r(c.uv_index),c.uv_index>=11?'Extreme':c.uv_index>=8?'Very high':c.uv_index>=6?'High':c.uv_index>=3?'Moderate':'Low')+
+      card('Sky',sky(c.weather_code),`Visibility ${r(c.visibility/1609)} mi`,c.weather_code>=95);
+    const start=Math.max(0,H.time.findIndex(t=>t>=c.time.slice(0,13)));
+    $('hours').innerHTML='<table><tr><th>Time</th><th>Wind</th><th>Gusts</th><th>Temp</th><th>UV</th><th>Rain chance</th><th>Sky</th></tr>'+
+      H.time.slice(start,start+12).map((t,j)=>{const i=start+j,w=H.wind_speed_10m[i],g=H.wind_gusts_10m[i],bad=over(w,LIMITS.wind)||over(g,LIMITS.gust)||H.weather_code[i]>=95;
+      return `<tr class="${bad?'warn':''}"><td>${new Date(t+'-10:00').toLocaleTimeString('en-US',{hour:'numeric',timeZone:'Pacific/Honolulu'})}</td><td>${r(w)} mph ${dir(H.wind_direction_10m[i])}</td><td>${r(g)} mph</td><td>${r(H.temperature_2m[i])}°</td><td>${r(H.uv_index[i])}</td><td>${H.precipitation_probability[i]}%</td><td>${sky(H.weather_code[i])}</td></tr>`}).join('')+'</table>';
+    $('updated').textContent='Weather updated '+new Date().toLocaleString('en-US',{timeZone:'Pacific/Honolulu',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' HST';
+  }catch(e){
+    $('now').innerHTML='<div class="box warn">Weather did not load. Do not rely on this page; check the NWS marine forecast.</div>';
+    $('hours').textContent='Unavailable';$('updated').textContent='Weather unavailable';
+  }
+}
+
+// Waikāne (TPT2777) is the closest NOAA tide point; Mokuoloe (1612480) is the backup.
+async function tides(){
+  for(const [id,name] of [['TPT2777','Waikāne'],['1612480','Mokuoloe']]){
+    try{
+      const d=await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=kualoa&station=${id}&begin_date=${hst().replaceAll('-','')}&end_date=${hst(1).replaceAll('-','')}&datum=MLLW&time_zone=lst_ldt&units=english&interval=hilo&format=json`);
+      if(!d.predictions?.length)continue;
+      $('tides').innerHTML='<table><tr><th>Day</th><th>Tide</th><th>Time</th><th>Height</th></tr>'+d.predictions.map(p=>{const t=new Date(p.t.replace(' ','T')+'-10:00');
+        return `<tr><td>${p.t.startsWith(hst())?'Today':'Tomorrow'}</td><td>${p.type==='H'?'High':'Low'}</td><td>${t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Pacific/Honolulu'})}</td><td>${(+p.v).toFixed(1)} ft</td></tr>`}).join('')+`</table><div class="muted">NOAA ${name} station</div>`;
+      return;
+    }catch(e){}
+  }
+  $('tides').textContent='Tides did not load. Check NOAA Tides & Currents.';
+}
+
+async function alerts(){
+  try{
+    const d=await get('https://api.weather.gov/alerts/active?area=HI');
+    const hit=d.features.map(f=>f.properties).filter(p=>/Oahu Windward Waters|Koolau Windward/i.test(p.areaDesc)||(/Tsunami|Hurricane|Tropical Storm/i.test(p.event)&&/Oahu/i.test(p.areaDesc)));
+    $('alerts').innerHTML=hit.length?hit.map(p=>`<div class="box warn">${p.event}<div class="muted">${p.headline||''}</div></div>`).join(''):'<div class="box">No active NWS alerts found for windward Oʻahu.</div>';
+  }catch(e){$('alerts').innerHTML='<div class="box warn">Alerts did not load. Check weather.gov/hfo before departure.</div>'}
+}
+function load(){weather();tides();alerts()}
+load();setInterval(load,6e5);
+</script></body></html>
