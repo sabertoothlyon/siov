@@ -60,6 +60,14 @@ td,th{padding:.25vh 6px}p{margin:.8vh 0 0}
 #left{padding-left:240px}
 .side .cam{flex:1}.side .cam video,.side .cam iframe,.side .empty{flex:1;min-height:0;height:100%;aspect-ratio:auto}
 .side .cam.big{flex:none}.side .cam.big iframe,.side .cam.big video{flex:none;height:auto;aspect-ratio:16/9}}
+.screen{position:relative;flex:1;min-height:0;overflow:hidden;background:#000}
+.cam .screen video,.cam .screen iframe{width:100%;height:100%;filter:grayscale(1) contrast(1.25) brightness(.9) sepia(.5) hue-rotate(60deg)}
+.screen::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse,transparent 55%,rgba(0,0,0,.6))}
+.osd{position:absolute;left:8px;top:6px;z-index:1;pointer-events:none;color:#d8ffe0;font-size:.8rem;text-shadow:1px 1px 2px #000}
+.cam .screen{aspect-ratio:16/9}
+@media (min-width:1200px) and (min-height:700px) and (pointer:fine){.cams .screen{aspect-ratio:auto}}
+@media (min-width:2400px) and (min-height:700px) and (pointer:fine){.side .screen{aspect-ratio:auto}}
+.cam.big .screen{flex:none;aspect-ratio:16/9}
 </style></head><body><div class="layout"><aside class="side" id="left"></aside><div class="wrap">
 <h1>Kāneʻohe Bay Vessel Weather</h1>
 <div class="muted">Secret Island and Ocean Voyage · <span id="updated">Loading…</span></div>
@@ -87,9 +95,9 @@ const CAMERAS=[
   {name:'Camera 6',type:'youtube',src:'h5JhEK532wY',side:'left'},
   {name:'Camera 7',type:'youtube',src:'tfEs2g4ReXQ',side:'left'},
   {name:'Camera 8',type:'youtube',src:'KgAALuh542s',side:'right'},
-  {name:'Camera 9',type:'empty',side:'right'},
-  {name:'Camera 10',type:'empty',side:'right'},
-  {name:'Camera 11',type:'empty',side:'right'}
+  {name:'Camera 9',type:'mp4',src:'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',side:'right',placeholder:true},
+  {name:'Camera 10',type:'mp4',src:'https://media.w3.org/2010/05/sintel/trailer.mp4',side:'right',placeholder:true},
+  {name:'Camera 11',type:'hls',src:'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',side:'right',placeholder:true}
 ];
 function cameras(){
   for(const c of CAMERAS){
@@ -99,7 +107,7 @@ function cameras(){
     let v;
     if(c.type==='youtube'){
       v=document.createElement('iframe');v.title=c.name;v.allow='autoplay; encrypted-media; fullscreen';
-      v.src=`https://www.youtube.com/embed/${c.src}?autoplay=1&mute=1&playsinline=1`;
+      v.src=`https://www.youtube.com/embed/${c.src}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${c.src}`;
     }else if(c.type!=='empty'){
       v=document.createElement('video');
       Object.assign(v,{muted:true,autoplay:true,loop:true,playsInline:true,controls:true});
@@ -117,7 +125,9 @@ function cameras(){
       if(open){f.classList.add('big');b.textContent='Close';if(c.type!=='youtube')v.controls=true}
     };
     if(c.type!=='youtube')v.controls=false;
-    f.append(v);document.getElementById(c.side||'cams').append(f);
+    const sc=document.createElement('div');sc.className='screen';
+    sc.innerHTML=`<span class="osd">${c.name.replace('Camera','CAM')} <time></time></span>`;
+    sc.append(v);f.append(sc);document.getElementById(c.side||'cams').append(f);
   }
 }
 function shrink(){
@@ -129,6 +139,7 @@ function shrink(){
 document.addEventListener('keydown',e=>{if(e.key==='Escape')shrink()});
 document.addEventListener('click',e=>{if(!e.target.closest('.cam'))shrink()});
 cameras();
+setInterval(()=>{const t=new Date().toLocaleTimeString('en-US',{hour12:false,timeZone:'Pacific/Honolulu'});document.querySelectorAll('.osd time').forEach(e=>e.textContent=t)},1000);
 
 const LAT=21.5276497, LON=-157.8636652;
 // Enter approved operating limits in mph. null = no highlighting.
