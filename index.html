@@ -17,7 +17,7 @@ tr.warn{background:#fbeaea}
 <h1>Kāneʻohe Bay Vessel Weather</h1>
 <div class="muted">Secret Island and Ocean Voyage · <span id="updated">Loading…</span></div>
 <div id="alerts"></div>
-<h2>Now</h2><div class="grid" id="now"></div>
+<h2>Now</h2><div class="box" id="tidenow">Tide loading…</div><div class="box" id="obs" style="margin:10px 0">Measured wind loading…</div><div class="grid" id="now"></div>
 <h2>Tides, today and tomorrow</h2><div class="box scroll" id="tides">Loading…</div>
 <h2>Next 12 hours</h2><div class="box scroll" id="hours">Loading…</div>
 <p class="muted">Wind and weather are model forecasts from Open-Meteo. Tides are NOAA predictions. Alerts are from the National Weather Service. Check conditions on the water; the captain makes the go/no-go call.</p>
@@ -40,8 +40,8 @@ async function weather(){
   try{
     const d=await get(WX), c=d.current, H=d.hourly;
     $('now').innerHTML=
-      card('Sustained wind',r(c.wind_speed_10m)+' mph',`${kt(c.wind_speed_10m)} from ${dir(c.wind_direction_10m)}`,over(c.wind_speed_10m,LIMITS.wind))+
-      card('Gusts',r(c.wind_gusts_10m)+' mph',kt(c.wind_gusts_10m),over(c.wind_gusts_10m,LIMITS.gust))+
+      card('Forecast wind',r(c.wind_speed_10m)+' mph',`${kt(c.wind_speed_10m)} from ${dir(c.wind_direction_10m)}`,over(c.wind_speed_10m,LIMITS.wind))+
+      card('Forecast gusts',r(c.wind_gusts_10m)+' mph',kt(c.wind_gusts_10m),over(c.wind_gusts_10m,LIMITS.gust))+
       card('Temperature',r(c.temperature_2m)+'°F','Air')+
       card('UV index',r(c.uv_index),c.uv_index>=11?'Extreme':c.uv_index>=8?'Very high':c.uv_index>=6?'High':c.uv_index>=3?'Moderate':'Low')+
       card('Sky',sky(c.weather_code),`Visibility ${r(c.visibility/1609)} mi`,c.weather_code>=95);
@@ -60,14 +60,17 @@ async function weather(){
 async function tides(){
   for(const [id,name] of [['TPT2777','Waikāne'],['1612480','Mokuoloe']]){
     try{
-      const d=await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=kualoa&station=${id}&begin_date=${hst().replaceAll('-','')}&end_date=${hst(1).replaceAll('-','')}&datum=MLLW&time_zone=lst_ldt&units=english&interval=hilo&format=json`);
+      const d=await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=kualoa&station=${id}&begin_date=${hst(-1).replaceAll('-','')}&end_date=${hst(1).replaceAll('-','')}&datum=MLLW&time_zone=lst_ldt&units=english&interval=hilo&format=json`);
       if(!d.predictions?.length)continue;
-      $('tides').innerHTML='<table><tr><th>Day</th><th>Tide</th><th>Time</th><th>Height</th></tr>'+d.predictions.map(p=>{const t=new Date(p.t.replace(' ','T')+'-10:00');
+      const ms=p=>new Date(p.t.replace(' ','T')+'-10:00').getTime(), now=Date.now(), n=d.predictions.findIndex(p=>ms(p)>now);
+      if(n>0){const a=d.predictions[n-1],b=d.predictions[n],f=(now-ms(a))/(ms(b)-ms(a)),h=+a.v+(b.v-a.v)*(1-Math.cos(Math.PI*f))/2;
+        $('tidenow').innerHTML=`<strong>Tide now about ${h.toFixed(1)} ft and ${b.type==='H'?'rising':'falling'}</strong> (estimated between NOAA highs and lows)`}
+      $('tides').innerHTML='<table><tr><th>Day</th><th>Tide</th><th>Time</th><th>Height</th></tr>'+d.predictions.filter(p=>p.t.slice(0,10)>=hst()).map(p=>{const t=new Date(p.t.replace(' ','T')+'-10:00');
         return `<tr><td>${p.t.startsWith(hst())?'Today':'Tomorrow'}</td><td>${p.type==='H'?'High':'Low'}</td><td>${t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Pacific/Honolulu'})}</td><td>${(+p.v).toFixed(1)} ft</td></tr>`}).join('')+`</table><div class="muted">NOAA ${name} station</div>`;
       return;
     }catch(e){}
   }
-  $('tides').textContent='Tides did not load. Check NOAA Tides & Currents.';
+  $('tidenow').textContent='Tide level unavailable';$('tides').textContent='Tides did not load. Check NOAA Tides & Currents.';
 }
 
 async function alerts(){
@@ -77,6 +80,16 @@ async function alerts(){
     $('alerts').innerHTML=hit.length?hit.map(p=>`<div class="box warn">${p.event}<div class="muted">${p.headline||''}</div></div>`).join(''):'<div class="box">No active NWS alerts found for windward Oʻahu.</div>';
   }catch(e){$('alerts').innerHTML='<div class="box warn">Alerts did not load. Check weather.gov/hfo before departure.</div>'}
 }
-function load(){weather();tides();alerts()}
+async function observed(){
+  try{
+    const d=await get('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=wind&application=kualoa&station=1612480&date=latest&time_zone=lst_ldt&units=english&format=json');
+    const w=d.data[0], mph=k=>r(k*1.15078), t=new Date(w.t.replace(' ','T')+'-10:00');
+    if(!w.s||!w.g||Date.now()-t>36e5)throw Error('stale');
+    const bad=over(mph(w.s),LIMITS.wind)||over(mph(w.g),LIMITS.gust);
+    $('obs').className='box'+(bad?' warn':'');
+    $('obs').innerHTML=`<strong>Measured at Mokuoloe: ${mph(w.s)} mph, gusts ${mph(w.g)} mph, from ${w.dr}</strong> (${t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Pacific/Honolulu'})})`;
+  }catch(e){$('obs').className='box';$('obs').textContent='No recent measured wind from Mokuoloe. Use the forecast and conditions on the water.'}
+}
+function load(){observed();weather();tides();alerts()}
 load();setInterval(load,6e5);
 </script></body></html>
