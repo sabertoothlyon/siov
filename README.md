@@ -5,8 +5,9 @@
 
 Vessel weather for Kualoa Ranch's Secret Island and Ocean Voyage tours.
 
-- Conditions for the 9:30 AM and 12 PM sailings
-- NOAA tides for today and tomorrow
+- Date selector: 5 days back to 5 days ahead
+- Conditions and tide heights for the 9:30 AM, 12 PM, and 3 PM sailings on the selected day
+- NOAA high/low tides for the selected day (fixed-time heights estimated between highs and lows)
 - Measured wind and the next 12 hours
 - Model forecasts from Open-Meteo; tides are NOAA predictions
 

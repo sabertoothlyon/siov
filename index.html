@@ -73,17 +73,22 @@ td,th{padding:.25vh 6px}p{margin:.8vh 0 0}
 .cam .screen video{object-fit:cover}
 .cam.big .screen video{object-fit:contain}
 @media (max-width:800px), (pointer:coarse) and (max-height:600px){.side{display:none}}
+.dates{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.dates button{flex:0 0 auto;font:inherit;font-size:.8rem;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:6px 10px;cursor:pointer;clip-path:polygon(0 8px,8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%)}
+.dates button.on{color:#050911;background:#ffaa00;border-color:#ffaa00;font-weight:700}
+.dates button:hover{color:var(--blue)}.dates button.on:hover{color:#050911}
+#daynote{color:#ffaa00}
 </style></head><body><div class="layout"><aside class="side" id="left"></aside><div class="wrap">
 <h1>Kāneʻohe Bay Vessel Weather</h1>
 <div class="muted">Secret Island and Ocean Voyage · <span id="updated">Loading…</span></div>
-<div id="alerts"></div>
-<div class="cols"><section><h2>Today at 9:30 AM and 12 PM</h2><div class="grid" id="checks">Loading…</div>
-<h2>Now</h2><div class="box" id="tidenow">Tide loading…</div><div class="box" id="obs" style="margin:10px 0">Measured wind loading…</div><div class="grid" id="now"></div>
+<nav class="dates" id="dates" aria-label="Choose day"></nav><div class="muted" id="daynote"></div><div id="alerts"></div>
+<div class="cols"><section><h2 id="checks-h">Today at 9:30 AM, 12 PM and 3 PM</h2><div class="grid" id="checks">Loading…</div>
+<h2 id="now-h">Now</h2><div class="box" id="tidenow">Tide loading…</div><div class="box" id="obs" style="margin:10px 0">Measured wind loading…</div><div class="grid" id="now"></div>
 </section><section class="mid"><h2>Kualoa Ranch</h2><div class="box"><div class="map" style="--ar:520/700"><img src="data:image/png;base64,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" alt="Map of Kualoa Ranch with the activity site marked"><span class="pin" style="left:73.05%;top:85.88%"></span></div><div class="muted"><span class="key"></span> Secret Island and Ocean Voyage</div></div>
-</section><section><h2>Tides, today and tomorrow</h2><div class="box scroll" id="tides">Loading…</div>
-<h2>Next 12 hours</h2><div class="box scroll" id="hours">Loading…</div>
+</section><section><h2 id="tides-h">Tides</h2><div class="box scroll" id="tides">Loading…</div>
+<h2 id="hours-h">Next 12 hours</h2><div class="box scroll" id="hours">Loading…</div>
 </section></div>
-<div class="cams" id="cams"></div>
+<h2>Live cameras <span class="muted">(always live, not the selected day)</span></h2><div class="cams" id="cams"></div>
 <p class="muted">Wind and weather are model forecasts from Open-Meteo. Tides are NOAA predictions. Alerts are from the National Weather Service. Check conditions on the water; the captain makes the go/no-go call.</p>
 </div><aside class="side" id="right"></aside></div>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
@@ -151,7 +156,7 @@ setInterval(()=>{const t=new Date().toLocaleTimeString('en-US',{hour12:false,tim
 const LAT=21.5276497, LON=-157.8636652;
 // Enter approved operating limits in mph. null = no highlighting.
 const LIMITS={wind:null, gust:null};
-const WX=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,weather_code,visibility&minutely_15=wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,precipitation_probability,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=Pacific%2FHonolulu&forecast_days=2`;
+const WX=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,weather_code,visibility&minutely_15=wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,precipitation_probability,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=Pacific%2FHonolulu&past_days=5&forecast_days=6`;
 const $=id=>document.getElementById(id), r=Math.round;
 const dir=d=>['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][r(d/22.5)%16];
 const kt=m=>r(m*0.869)+' kt';
@@ -161,7 +166,18 @@ const card=(label,val,sub,bad)=>`<div class="box ${bad?'warn':''}"><div>${label}
 async function get(u){const x=await fetch(u,{cache:'no-store'});if(!x.ok)throw Error(x.status);return x.json()}
 const hst=(plus=0)=>new Date(Date.now()+plus*864e5).toLocaleDateString('en-CA',{timeZone:'Pacific/Honolulu'});
 
-let M=null, TIDE=[];
+let M=null, TIDE=[], WXD=null, OFF=0, TNAME='';
+const sel=()=>hst(OFF);
+const dayName=()=>OFF===0?'Today':OFF===-1?'Yesterday':OFF===1?'Tomorrow':new Date(sel()+'T12:00-10:00').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'Pacific/Honolulu'});
+function dates(){
+  $('dates').innerHTML=Array.from({length:11},(_,i)=>i-5).map(o=>{
+    const d=new Date(hst(o)+'T12:00-10:00');
+    const lab=o===0?'TODAY':o===-1?'YEST':o===1?'TMRW':d.toLocaleDateString('en-US',{weekday:'short',timeZone:'Pacific/Honolulu'}).toUpperCase();
+    return `<button type="button" data-off="${o}" class="${o===OFF?'on':''}" aria-pressed="${o===OFF}">${lab}<br>${d.toLocaleDateString('en-US',{month:'numeric',day:'numeric',timeZone:'Pacific/Honolulu'})}</button>`;
+  }).join('');
+  document.querySelectorAll('#dates button').forEach(b=>b.onclick=()=>{OFF=+b.dataset.off;dates();render()});
+  $('daynote').textContent=OFF===0?'':`Viewing ${dayName()} (${sel()}) — forecast/predictions for that day. Cameras and measured wind stay live; alerts are current only.`;
+}
 const ms=p=>new Date(p.t.replace(' ','T')+'-10:00').getTime();
 function level(t){
   const n=TIDE.findIndex(p=>ms(p)>t); if(n<1)return null;
@@ -169,49 +185,80 @@ function level(t){
   return {h:+a.v+(b.v-a.v)*(1-Math.cos(Math.PI*f))/2, way:b.type==='H'?'rising':'falling'};
 }
 function checks(){
-  $('checks').innerHTML=[['09:30','9:30 AM'],['12:00','12 PM']].map(([k,label])=>{
-    const i=M?M.time.indexOf(hst()+'T'+k):-1, t=level(new Date(hst()+'T'+k+':00-10:00').getTime());
+  $('checks-h').textContent=`${dayName()} at 9:30 AM, 12 PM and 3 PM`;
+  $('checks').innerHTML=[['09:30','9:30 AM'],['12:00','12 PM'],['15:00','3 PM']].map(([k,label])=>{
+    const i=M?M.time.indexOf(sel()+'T'+k):-1, t=level(new Date(sel()+'T'+k+':00-10:00').getTime());
     const w=i<0?null:M.wind_speed_10m[i], g=i<0?null:M.wind_gusts_10m[i];
     const bad=w!==null&&(over(w,LIMITS.wind)||over(g,LIMITS.gust));
     return card(label+' tide', t?t.h.toFixed(1)+' ft':'n/a', (t?t.way+'<br>':'')+(w===null?'Wind unavailable':`Forecast wind ${r(w)} mph ${dir(M.wind_direction_10m[i])}, gusts ${r(g)} mph`), bad);
   }).join('');
 }
-async function weather(){
-  try{
-    const d=await get(WX), c=d.current, H=d.hourly;
-    M=d.minutely_15; checks();
+function render(){
+  checks(); tideTable();
+  if(!WXD)return;
+  const d=WXD, H=d.hourly;
+  if(OFF===0){
+    const c=d.current;
+    $('now-h').textContent='Now';
     $('now').innerHTML=
       card('Forecast wind',r(c.wind_speed_10m)+' mph',`${kt(c.wind_speed_10m)} from ${dir(c.wind_direction_10m)}`,over(c.wind_speed_10m,LIMITS.wind))+
       card('Forecast gusts',r(c.wind_gusts_10m)+' mph',kt(c.wind_gusts_10m),over(c.wind_gusts_10m,LIMITS.gust))+
       card('Temperature',r(c.temperature_2m)+'°F','Air')+
       card('UV index',r(c.uv_index),c.uv_index>=11?'Extreme':c.uv_index>=8?'Very high':c.uv_index>=6?'High':c.uv_index>=3?'Moderate':'Low')+
       card('Sky',sky(c.weather_code),`Visibility ${r(c.visibility/1609)} mi`,c.weather_code>=95);
-    const start=Math.max(0,H.time.findIndex(t=>t>=c.time.slice(0,13)));
-    $('hours').innerHTML='<table><tr><th>Time</th><th>Wind</th><th>Gusts</th><th>Temp</th><th>UV</th><th>Rain chance</th><th>Sky</th></tr>'+
-      H.time.slice(start,start+12).map((t,j)=>{const i=start+j,w=H.wind_speed_10m[i],g=H.wind_gusts_10m[i],bad=over(w,LIMITS.wind)||over(g,LIMITS.gust)||H.weather_code[i]>=95;
+  }else{
+    const i=H.time.indexOf(sel()+'T12:00');
+    $('now-h').textContent=dayName()+' at midday';
+    $('now').innerHTML=i<0?'<div class="box warn">No forecast data for this day.</div>':
+      card('Forecast wind',r(H.wind_speed_10m[i])+' mph',`${kt(H.wind_speed_10m[i])} from ${dir(H.wind_direction_10m[i])}`,over(H.wind_speed_10m[i],LIMITS.wind))+
+      card('Forecast gusts',r(H.wind_gusts_10m[i])+' mph',kt(H.wind_gusts_10m[i]),over(H.wind_gusts_10m[i],LIMITS.gust))+
+      card('Temperature',r(H.temperature_2m[i])+'°F','Air at noon')+
+      card('UV index',r(H.uv_index[i]),H.uv_index[i]>=11?'Extreme':H.uv_index[i]>=8?'Very high':H.uv_index[i]>=6?'High':H.uv_index[i]>=3?'Moderate':'Low')+
+      card('Sky',sky(H.weather_code[i]),'At noon',H.weather_code[i]>=95);
+  }
+  const t=level(OFF===0?Date.now():new Date(sel()+'T12:00:00-10:00').getTime());
+  $('tidenow').innerHTML=t?`<strong>Tide ${OFF===0?'now':'at noon'} about ${t.h.toFixed(1)} ft and ${t.way}</strong> (estimated between NOAA highs and lows)`:'Tide level unavailable';
+  $('hours-h').textContent=OFF===0?'Next 12 hours':dayName()+' hour by hour';
+  const start=OFF===0?Math.max(0,H.time.findIndex(t=>t>=d.current.time.slice(0,13))):Math.max(0,H.time.indexOf(sel()+'T06:00'));
+  const count=OFF===0?12:13;
+  $('hours').innerHTML='<table><tr><th>Time</th><th>Wind</th><th>Gusts</th><th>Temp</th><th>UV</th><th>Rain chance</th><th>Sky</th></tr>'+
+      H.time.slice(start,start+count).map((t,j)=>{const i=start+j,w=H.wind_speed_10m[i],g=H.wind_gusts_10m[i],bad=over(w,LIMITS.wind)||over(g,LIMITS.gust)||H.weather_code[i]>=95;
       return `<tr class="${bad?'warn':''}"><td>${new Date(t+'-10:00').toLocaleTimeString('en-US',{hour:'numeric',timeZone:'Pacific/Honolulu'})}</td><td>${r(w)} mph ${dir(H.wind_direction_10m[i])}</td><td>${r(g)} mph</td><td>${r(H.temperature_2m[i])}°</td><td>${r(H.uv_index[i])}</td><td>${H.precipitation_probability[i]}%</td><td>${sky(H.weather_code[i])}</td></tr>`}).join('')+'</table>';
+}
+async function weather(){
+  try{
+    WXD=await get(WX); M=WXD.minutely_15; render();
     $('updated').textContent='Weather updated '+new Date().toLocaleString('en-US',{timeZone:'Pacific/Honolulu',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' HST';
   }catch(e){
     $('now').innerHTML='<div class="box warn">Weather did not load. Do not rely on this page; check the NWS marine forecast.</div>';
-    $('hours').textContent='Unavailable';M=null;checks();$('updated').textContent='Weather unavailable';
+    $('hours').textContent='Unavailable';M=null;WXD=null;checks();$('updated').textContent='Weather unavailable';
   }
 }
 
+function tideTable(){
+  $('tides-h').textContent='Tides — '+dayName();
+  if(!TIDE.length){$('tides').textContent='Tides did not load. Check NOAA Tides & Currents.';return}
+  const fixed=[['09:30','9:30 AM'],['12:00','12 PM'],['15:00','3 PM']].map(([k,label])=>{
+    const t=level(new Date(sel()+'T'+k+':00-10:00').getTime());
+    return `<tr><td>${label}</td><td>${t?t.h.toFixed(1)+' ft':'n/a'}</td><td>${t?t.way:''}</td></tr>`;
+  }).join('');
+  $('tides').innerHTML='<table><tr><th>Time</th><th>Height</th><th></th></tr>'+fixed+'</table>'+
+    '<table style="margin-top:8px"><tr><th>Tide</th><th>Time</th><th>Height</th></tr>'+
+    TIDE.filter(p=>p.t.slice(0,10)===sel()).map(p=>{const t=new Date(p.t.replace(' ','T')+'-10:00');
+      return `<tr><td>${p.type==='H'?'High':'Low'}</td><td>${t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Pacific/Honolulu'})}</td><td>${(+p.v).toFixed(1)} ft</td></tr>`}).join('')+
+    `</table><div class="muted">NOAA ${TNAME} station · fixed-time heights estimated between highs and lows</div>`;
+}
 // Waikāne (TPT2777) is the closest NOAA tide point; Mokuoloe (1612480) is the backup.
 async function tides(){
   for(const [id,name] of [['TPT2777','Waikāne'],['1612480','Mokuoloe']]){
     try{
-      const d=await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=kualoa&station=${id}&begin_date=${hst(-1).replaceAll('-','')}&end_date=${hst(1).replaceAll('-','')}&datum=MLLW&time_zone=lst_ldt&units=english&interval=hilo&format=json`);
+      const d=await get(`https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=kualoa&station=${id}&begin_date=${hst(-6).replaceAll('-','')}&end_date=${hst(6).replaceAll('-','')}&datum=MLLW&time_zone=lst_ldt&units=english&interval=hilo&format=json`);
       if(!d.predictions?.length)continue;
-      TIDE=d.predictions; checks();
-      const t=level(Date.now());
-      if(t)$('tidenow').innerHTML=`<strong>Tide now about ${t.h.toFixed(1)} ft and ${t.way}</strong> (estimated between NOAA highs and lows)`;
-      $('tides').innerHTML='<table><tr><th>Day</th><th>Tide</th><th>Time</th><th>Height</th></tr>'+d.predictions.filter(p=>p.t.slice(0,10)>=hst()).map(p=>{const t=new Date(p.t.replace(' ','T')+'-10:00');
-        return `<tr><td>${p.t.startsWith(hst())?'Today':'Tomorrow'}</td><td>${p.type==='H'?'High':'Low'}</td><td>${t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Pacific/Honolulu'})}</td><td>${(+p.v).toFixed(1)} ft</td></tr>`}).join('')+`</table><div class="muted">NOAA ${name} station</div>`;
+      TIDE=d.predictions; TNAME=name; render();
       return;
     }catch(e){}
   }
-  TIDE=[];checks();$('tidenow').textContent='Tide level unavailable';$('tides').textContent='Tides did not load. Check NOAA Tides & Currents.';
+  TIDE=[];checks();tideTable();$('tidenow').textContent='Tide level unavailable';
 }
 
 async function alerts(){
@@ -231,6 +278,6 @@ async function observed(){
     $('obs').innerHTML=`<strong>Measured at Mokuoloe: ${mph(w.s)} mph, gusts ${mph(w.g)} mph, from ${w.dr}</strong> (${t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Pacific/Honolulu'})})`;
   }catch(e){$('obs').className='box';$('obs').textContent='No recent measured wind from Mokuoloe. Use the forecast and conditions on the water.'}
 }
-function load(){observed();weather();tides();alerts()}
+function load(){dates();observed();weather();tides();alerts()}
 load();setInterval(load,6e5);
 </script></body></html>
