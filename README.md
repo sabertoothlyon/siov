@@ -1,6 +1,6 @@
 # Kāneʻohe Bay Vessel Weather
 
-![Kāneʻohe Bay Vessel Weather](assets/cover.jpg)
+![Kāneʻohe Bay Vessel Weather](assets/cover.svg)
 
 
 Vessel weather for Kualoa Ranch's Secret Island and Ocean Voyage tours.
