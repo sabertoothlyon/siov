@@ -14,3 +14,5 @@ Vessel weather for Kualoa Ranch's Secret Island and Ocean Voyage tours.
 Live: https://sabertoothlyon.github.io/siov/
 
 Subtle CCTV refresh effect (scanline roll every 30-60s, CAM 01 clock, tap to toggle, respects reduced motion).
+
+Manuals assistant demo: upload PDF/text manuals (stored on-device in IndexedDB), search error codes/symptoms offline; sample entries included.
