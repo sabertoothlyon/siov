@@ -113,7 +113,7 @@ td,th{padding:.25vh 6px}p{margin:.8vh 0 0}
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <script>
 // ---- CAMERAS: swap in your own feeds here ----
-// type: 'mp4' (video file), 'hls' (.m3u8 live stream) or 'youtube' (src = video ID)
+// type: 'mp4' (video file), 'hls' (.m3u8 live stream), 'youtube' (src = video ID) or 'playlist' (src = YouTube playlist ID, loops)
 // Set placeholder:false once a real feed is in.
 const CAMERAS=[
   {name:'Camera 1',type:'youtube',src:'CJ0YGTZK0vU',placeholder:false},
@@ -126,7 +126,7 @@ const CAMERAS=[
   {name:'Camera 8',type:'youtube',src:'KgAALuh542s',side:'right'},
   {name:'Camera 9',type:'youtube',src:'6-JYR4DX39Q',side:'right'},
   {name:'Camera 10',type:'youtube',src:'2g6NZQG_jT4',side:'right'},
-  {name:'Camera 11',type:'youtube',src:'q63lQMuouYg',side:'right'}
+  {name:'Playlist',type:'playlist',src:'PLEaHBaexswf_orH4auAn5hXD1TXhJbSYx',side:'right'}
 ];
 function cameras(){
   const phone=matchMedia('(max-width:800px), (pointer:coarse) and (max-height:600px)').matches; // phones skip the side feeds to save data
@@ -136,9 +136,11 @@ function cameras(){
     f.innerHTML=`<figcaption>${c.name}${c.placeholder?' <span>(placeholder, not live)</span>':''}</figcaption>`;
     const fail=()=>{const n=f.querySelector('figcaption');if(!n.dataset.down){n.dataset.down=1;n.insertAdjacentHTML('beforeend',' <span>Feed unavailable</span>')}};
     let v;
-    if(c.type==='youtube'){
+    if(c.type==='youtube'||c.type==='playlist'){
       v=document.createElement('iframe');v.title=c.name;v.allow='autoplay; encrypted-media; fullscreen';
-      v.src=`https://www.youtube.com/embed/${c.src}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${c.src}`;
+      v.src=c.type==='playlist'
+        ?`https://www.youtube.com/embed/videoseries?list=${c.src}&autoplay=1&mute=1&playsinline=1&loop=1&playlist=${c.src}`
+        :`https://www.youtube.com/embed/${c.src}?autoplay=1&mute=1&playsinline=1&loop=1&playlist=${c.src}`;
     }else if(c.type!=='empty'){
       v=document.createElement('video');
       Object.assign(v,{muted:true,autoplay:true,loop:true,playsInline:true,controls:true});
@@ -153,9 +155,9 @@ function cameras(){
     f.onclick=e=>{ // the button toggles; clicking the small video enlarges
       if(e.target!==b&&f.classList.contains('big'))return;
       const open=!f.classList.contains('big');shrink();
-      if(open){f.classList.add('big');b.textContent='Close';if(c.type!=='youtube')v.controls=true}
+      if(open){f.classList.add('big');b.textContent='Close';if(c.type!=='youtube'&&c.type!=='playlist')v.controls=true}
     };
-    if(c.type!=='youtube')v.controls=false;
+    if(c.type!=='youtube'&&c.type!=='playlist')v.controls=false;
     const sc=document.createElement('div');sc.className='screen';
     sc.innerHTML=`<span class="osd">${c.name.replace('Camera','CAM')} <time></time></span>`;
     sc.append(v);f.append(sc);document.getElementById(c.side||'cams').append(f);
