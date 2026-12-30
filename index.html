@@ -108,7 +108,7 @@ td,th{padding:.25vh 6px}p{margin:.8vh 0 0}
 .mtag{color:#050911;background:var(--blue);padding:0 6px;font-size:.75rem;font-weight:700}
 </style>
 <h2>Live cameras <span class="muted">(always live, not the selected day · <span id="camver"></span>)</span></h2><div class="cams" id="cams"></div>
-<p class="muted">Wind and weather are model forecasts from Open-Meteo for a point inside Kaneohe Bay; model gusts tend to run high here, so compare them with the measured Mokuoloe wind above. Tides are NOAA predictions. Alerts are from the National Weather Service. Check conditions on the water; the captain makes the go/no-go call.</p>
+<p class="muted">Wind and weather are model forecasts from Open-Meteo for a point inside Kaneohe Bay; model gusts tend to run high here, so compare them with the measured Mokuoloe wind above. Tides are NOAA predictions. Alerts and the NWS wind column are from the National Weather Service (marine zone PHZ114 + Koolau Windward). Sources disagree on gusts; measured Mokuoloe wind is the ground truth. On-property Perry Weather station is not integrated (no API tier). Check conditions on the water; the captain makes the go/no-go call.</p>
 </div><aside class="side" id="right"></aside></div>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <script>
@@ -209,7 +209,14 @@ const card=(label,val,sub,bad)=>`<div class="box ${bad?'warn':''}"><div>${label}
 async function get(u){const x=await fetch(u,{cache:'no-store'});if(!x.ok)throw Error(x.status);return x.json()}
 const hst=(plus=0)=>new Date(Date.now()+plus*864e5).toLocaleDateString('en-CA',{timeZone:'Pacific/Honolulu'});
 
-let M=null, TIDE=[], WXD=null, OFF=0, TNAME='';
+let M=null, TIDE=[], WXD=null, OFF=0, TNAME='', NWS={};
+// Multi-source design: Open-Meteo (model hourly), NWS api.weather.gov point
+// forecast (forecaster hourly wind/gust), NOAA CO-OPS (tides + Mokuoloe
+// measured wind). Each source fails independently; labels name the source so
+// model disagreement is visible. Perry Weather station on property has no
+// API tier, so it is not scraped; link/manual entry only until API access.
+const nwsAt=k=>NWS[k.slice(0,13)+':00']||null;
+const nwsTxt=k=>{const n=nwsAt(k);return n?`NWS wind ${n.wind}${n.gust?' mph, gusts '+n.gust+' mph':' mph'}`:'NWS n/a'};
 const sel=()=>hst(OFF);
 const dayName=()=>OFF===0?'Today':OFF===-1?'Yesterday':OFF===1?'Tomorrow':new Date(sel()+'T12:00-10:00').toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric',timeZone:'Pacific/Honolulu'});
 function dates(){
@@ -233,7 +240,7 @@ function checks(){
     const i=M?M.time.indexOf(sel()+'T'+k):-1, t=level(new Date(sel()+'T'+k+':00-10:00').getTime());
     const w=i<0?null:M.wind_speed_10m[i], g=i<0?null:M.wind_gusts_10m[i];
     const bad=w!==null&&(over(w,LIMITS.wind)||over(g,LIMITS.gust));
-    return card(label+' tide', t?t.h.toFixed(1)+' ft':'n/a', (t?t.way+'<br>':'')+(w===null?'Wind unavailable':`Forecast wind ${r(w)} mph ${dir(M.wind_direction_10m[i])}, model gusts ${r(g)} mph`), bad);
+    return card(label+' tide', t?t.h.toFixed(1)+' ft':'n/a', (t?t.way+'<br>':'')+(w===null?'Wind unavailable':`Open-Meteo wind ${r(w)} mph ${dir(M.wind_direction_10m[i])}, model gusts ${r(g)} mph<br>${nwsTxt(sel()+'T'+k)}`), bad);
   }).join('');
 }
 function render(){
@@ -264,9 +271,9 @@ function render(){
   $('hours-h').textContent=OFF===0?'Next 12 hours':dayName()+' hour by hour';
   const start=OFF===0?Math.max(0,H.time.findIndex(t=>t>=d.current.time.slice(0,13))):Math.max(0,H.time.indexOf(sel()+'T06:00'));
   const count=OFF===0?12:13;
-  $('hours').innerHTML='<table><tr><th>Time</th><th>Wind</th><th>Model gusts</th><th>Temp</th><th>UV</th><th>Rain chance</th><th>Sky</th></tr>'+
+  $('hours').innerHTML='<table><tr><th>Time</th><th>Wind</th><th>Model gusts</th><th>NWS wind</th><th>NWS gusts</th><th>Temp</th><th>UV</th><th>Rain chance</th><th>Sky</th></tr>'+
       H.time.slice(start,start+count).map((t,j)=>{const i=start+j,w=H.wind_speed_10m[i],g=H.wind_gusts_10m[i],bad=over(w,LIMITS.wind)||over(g,LIMITS.gust)||H.weather_code[i]>=95;
-      return `<tr class="${bad?'warn':''}"><td>${new Date(t+'-10:00').toLocaleTimeString('en-US',{hour:'numeric',timeZone:'Pacific/Honolulu'})}</td><td>${r(w)} mph ${dir(H.wind_direction_10m[i])}</td><td>${r(g)} mph</td><td>${r(H.temperature_2m[i])}°</td><td>${r(H.uv_index[i])}</td><td>${H.precipitation_probability[i]}%</td><td>${sky(H.weather_code[i])}</td></tr>`}).join('')+'</table>';
+      const n=nwsAt(t.slice(0,13)+':00');return `<tr class="${bad?'warn':''}"><td>${new Date(t+'-10:00').toLocaleTimeString('en-US',{hour:'numeric',timeZone:'Pacific/Honolulu'})}</td><td>${r(w)} mph ${dir(H.wind_direction_10m[i])}</td><td>${r(g)} mph</td><td>${n?n.wind+' mph':'—'}</td><td>${n&&n.gust?n.gust+' mph':'—'}</td><td>${r(H.temperature_2m[i])}°</td><td>${r(H.uv_index[i])}</td><td>${H.precipitation_probability[i]}%</td><td>${sky(H.weather_code[i])}</td></tr>`}).join('')+'</table>';
 }
 async function weather(){
   try{
@@ -333,7 +340,20 @@ async function observed(){
     $('obs').innerHTML=`<strong>Measured at Mokuoloe: ${mph(w.s)} mph, gusts ${mph(w.g)} mph, from ${w.dr}</strong> (${t.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'Pacific/Honolulu'})})`;
   }catch(e){$('obs').className='box';$('obs').textContent='No recent measured wind from Mokuoloe. Use the forecast and conditions on the water.'}
 }
-function load(){dates();observed();weather();tides();alerts()}
+async function nwsWeather(){
+  try{
+    const p=await get(`https://api.weather.gov/points/${LAT},${LON}`);
+    const f=await get(p.properties.forecastHourly);
+    NWS={};
+    for(const per of f.properties.periods){
+      const k=per.startTime.slice(0,13)+':00';
+      const num=v=>{const m=/([0-9]+)/.exec(v||'');return m?+m[1]:null};
+      NWS[k]={wind:num(per.windSpeed),gust:num(per.windGust),dir:per.windDirection};
+    }
+    render();
+  }catch(e){NWS={};render()}
+}
+function load(){dates();observed();weather();nwsWeather();tides();alerts()}
 load();setInterval(load,6e5);
 </script><style>
 #cctv{position:fixed;inset:0;pointer-events:none;z-index:9998;opacity:0;background:repeating-linear-gradient(0deg,rgba(0,240,255,.06) 0 1px,transparent 1px 3px)}
