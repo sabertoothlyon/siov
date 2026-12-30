@@ -31,7 +31,9 @@ section{min-width:0}
 .cam{margin:0;background:var(--card);border:1px solid var(--line);padding:6px;display:flex;flex-direction:column;min-height:0}
 .cam figcaption{color:var(--blue);padding-bottom:4px}.cam figcaption span{color:#ffaa00}
 .cam video,.cam iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000;object-fit:contain}
-@media (max-width:800px){.cams{grid-template-columns:1fr}}
+@media (max-width:800px){.cams{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cam{padding:4px}.cam figcaption{font-size:.75rem}}
+/* Wide one-screen: no bottom camera row (ultrawide keeps side-column cameras); ?cams=all forces it back */
+@media (min-width:1200px){body:not(.cams-all) #camhead,body:not(.cams-all) #cams{display:none}}
 @media (min-width:801px){.cams .cam:nth-child(1){grid-area:1/1}.cams .cam:nth-child(2){grid-area:1/2}.cams .cam:nth-child(3){grid-area:1/3}}
 .cam{cursor:pointer}.cam video{pointer-events:none}
 .cam button{float:right;font:inherit;color:var(--blue);background:none;border:1px solid var(--line);cursor:pointer}
@@ -107,7 +109,7 @@ td,th{padding:.25vh 6px}p{margin:.8vh 0 0}
 .mhit mark{background:#ffaa00;color:#050911;padding:0 2px}
 .mtag{color:#050911;background:var(--blue);padding:0 6px;font-size:.75rem;font-weight:700}
 </style>
-<h2>Live cameras <span class="muted">(always live, not the selected day · <span id="camver"></span>)</span></h2><div class="cams" id="cams"></div>
+<h2 id="camhead">Live cameras <span class="muted">(always live, not the selected day · <span id="camver"></span>)</span></h2><div class="cams" id="cams"></div>
 <p class="muted">Wind and weather are model forecasts from Open-Meteo for a point inside Kaneohe Bay; model gusts tend to run high here, so compare them with the measured Mokuoloe wind above. Tides are NOAA predictions. Alerts and the NWS wind column are from the National Weather Service (marine zone PHZ114 + Koolau Windward). Sources disagree on gusts; measured Mokuoloe wind is the ground truth. On-property Perry Weather station is not integrated (no API tier). Check conditions on the water; the captain makes the go/no-go call.</p>
 </div><aside class="side" id="right"></aside></div>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
@@ -131,18 +133,22 @@ const CAMERAS=[
 const CHANNELS_VERSION='2026-12-29 · 11 channels incl. Playlist · Cams 1-3 right';
 // Ultrawide slots [container, order]: right top->bottom = Cameras 1,2,3 (in old 8,9,10 slots) + Playlist;
 // left = 4,5,10 (Camera 10 in Camera 6's old slot),7; main grid = displaced 6,8,9.
-// Normal desktop ignores this (all 11 numeric in main grid); phone shows Cameras 1-3 only.
+// Wide one-screen: bottom row removed (Cameras 6/8/9 not loaded; ultrawide side columns keep their 8).
+// Phone shows Cameras 1-8 in a 2x4 grid at the bottom. ?cams=all forces the bottom row back on wide.
 const ULTRA={'Camera 1':['right',0],'Camera 2':['right',1],'Camera 3':['right',2],'Playlist':['right',3],
 'Camera 4':['left',0],'Camera 5':['left',1],'Camera 10':['left',2],'Camera 7':['left',3],
 'Camera 6':['cams',0],'Camera 8':['cams',1],'Camera 9':['cams',2]};
 function cameras(){
   const params=new URLSearchParams(location.search);
-  const phone=params.get('cams')==='all'?false:params.get('cams')==='main'?true:matchMedia('(max-width:800px), (pointer:coarse) and (max-height:600px)').matches; // phones skip the side feeds to save data; ?cams=all forces every channel, ?cams=main forces Cameras 1-3
+  const phone=params.get('cams')==='all'?false:params.get('cams')==='main'?true:matchMedia('(max-width:800px), (pointer:coarse) and (max-height:600px)').matches; // phone: 2x4 grid, Cameras 1-8; ?cams=all forces every channel, ?cams=main forces Cameras 1-3
+  const wide=matchMedia('(min-width:1200px)').matches; // wide one-screen layout: no bottom camera row
+  if(params.get('cams')==='all')document.body.classList.add('cams-all');
   const ultrawide=matchMedia('(min-width:2400px) and (min-height:700px) and (pointer:fine)').matches; // side columns only exist on ultrawide; on normal desktops every channel goes in the main grid so none are buried above/below the page
   let stagger=0;
   const list=ultrawide?[...CAMERAS].sort((a,b)=>ULTRA[a.name][0].localeCompare(ULTRA[b.name][0])||ULTRA[a.name][1]-ULTRA[b.name][1]):CAMERAS;
   for(const c of list){
-    if(phone&&!['Camera 1','Camera 2','Camera 3'].includes(c.name))continue;
+    if(phone&&!['Camera 1','Camera 2','Camera 3','Camera 4','Camera 5','Camera 6','Camera 7','Camera 8'].includes(c.name))continue;
+    if(wide&&!phone&&params.get('cams')!=='all'&&(!ultrawide||ULTRA[c.name][0]==='cams'))continue; // wide: bottom-row cameras not loaded (side columns on ultrawide still load)
     const slot=ultrawide?ULTRA[c.name][0]:'cams';
     const f=document.createElement('figure');f.className='cam';
     f.innerHTML=`<figcaption>${c.name}${c.placeholder?' <span>(placeholder, not live)</span>':''}</figcaption>`;
@@ -186,7 +192,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')shrink()});
 document.addEventListener('click',e=>{if(!e.target.closest('.cam'))shrink()});
 cameras();
 document.getElementById('camver').textContent=CHANNELS_VERSION;
-for(const q of ['(min-width:2400px) and (min-height:700px) and (pointer:fine)','(max-width:800px), (pointer:coarse) and (max-height:600px)'])
+for(const q of ['(min-width:2400px) and (min-height:700px) and (pointer:fine)','(min-width:1200px)','(max-width:800px), (pointer:coarse) and (max-height:600px)'])
   matchMedia(q).addEventListener?.('change',()=>location.reload()); // re-slot channels when crossing phone/desktop/ultrawide layouts
 setInterval(()=>{const t=new Date().toLocaleTimeString('en-US',{hour12:false,timeZone:'Pacific/Honolulu'});document.querySelectorAll('.osd time').forEach(e=>e.textContent=t)},1000);
 
