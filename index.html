@@ -108,7 +108,7 @@ td,th{padding:.25vh 6px}p{margin:.8vh 0 0}
 .mtag{color:#050911;background:var(--blue);padding:0 6px;font-size:.75rem;font-weight:700}
 </style>
 <h2>Live cameras <span class="muted">(always live, not the selected day · <span id="camver"></span>)</span></h2><div class="cams" id="cams"></div>
-<p class="muted">Wind and weather are model forecasts from Open-Meteo. Tides are NOAA predictions. Alerts are from the National Weather Service. Check conditions on the water; the captain makes the go/no-go call.</p>
+<p class="muted">Wind and weather are model forecasts from Open-Meteo for a point inside Kaneohe Bay; model gusts tend to run high here, so compare them with the measured Mokuoloe wind above. Tides are NOAA predictions. Alerts are from the National Weather Service. Check conditions on the water; the captain makes the go/no-go call.</p>
 </div><aside class="side" id="right"></aside></div>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 <script>
@@ -190,7 +190,13 @@ for(const q of ['(min-width:2400px) and (min-height:700px) and (pointer:fine)','
   matchMedia(q).addEventListener?.('change',()=>location.reload()); // re-slot channels when crossing phone/desktop/ultrawide layouts
 setInterval(()=>{const t=new Date().toLocaleTimeString('en-US',{hour12:false,timeZone:'Pacific/Honolulu'});document.querySelectorAll('.osd time').forEach(e=>e.textContent=t)},1000);
 
-const LAT=21.5276497, LON=-157.8636652;
+// Forecast point inside Kaneohe Bay. The old Kualoa land point (21.5276,-157.8637)
+// snapped to an Open-Meteo grid cell at 21.5466,-157.9141, elevation 256 m on the
+// Koolau side, inflating gusts. This bay point snaps to 21.4763,-157.8447, elevation 0 m.
+// Even so, Open-Meteo model gusts run high here vs NWS marine/weather.com and Mokuoloe
+// measured (2026-12-30 noon: model ~39-42 mph vs ~25 mph elsewhere), so gusts are
+// labeled as model values and measured wind is shown separately above them.
+const LAT=21.50, LON=-157.83;
 // Enter approved operating limits in mph. null = no highlighting.
 const LIMITS={wind:null, gust:null};
 const WX=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,weather_code,visibility&minutely_15=wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,precipitation_probability,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=Pacific%2FHonolulu&past_days=5&forecast_days=6`;
@@ -227,7 +233,7 @@ function checks(){
     const i=M?M.time.indexOf(sel()+'T'+k):-1, t=level(new Date(sel()+'T'+k+':00-10:00').getTime());
     const w=i<0?null:M.wind_speed_10m[i], g=i<0?null:M.wind_gusts_10m[i];
     const bad=w!==null&&(over(w,LIMITS.wind)||over(g,LIMITS.gust));
-    return card(label+' tide', t?t.h.toFixed(1)+' ft':'n/a', (t?t.way+'<br>':'')+(w===null?'Wind unavailable':`Forecast wind ${r(w)} mph ${dir(M.wind_direction_10m[i])}, gusts ${r(g)} mph`), bad);
+    return card(label+' tide', t?t.h.toFixed(1)+' ft':'n/a', (t?t.way+'<br>':'')+(w===null?'Wind unavailable':`Forecast wind ${r(w)} mph ${dir(M.wind_direction_10m[i])}, model gusts ${r(g)} mph`), bad);
   }).join('');
 }
 function render(){
@@ -239,7 +245,7 @@ function render(){
     $('now-h').textContent='Now';
     $('now').innerHTML=
       card('Forecast wind',r(c.wind_speed_10m)+' mph',`${kt(c.wind_speed_10m)} from ${dir(c.wind_direction_10m)}`,over(c.wind_speed_10m,LIMITS.wind))+
-      card('Forecast gusts',r(c.wind_gusts_10m)+' mph',kt(c.wind_gusts_10m),over(c.wind_gusts_10m,LIMITS.gust))+
+      card('Forecast gusts (model)',r(c.wind_gusts_10m)+' mph',kt(c.wind_gusts_10m)+' · model gusts run high — compare measured above',over(c.wind_gusts_10m,LIMITS.gust))+
       card('Temperature',r(c.temperature_2m)+'°F','Air')+
       card('UV index',r(c.uv_index),c.uv_index>=11?'Extreme':c.uv_index>=8?'Very high':c.uv_index>=6?'High':c.uv_index>=3?'Moderate':'Low')+
       card('Sky',sky(c.weather_code),`Visibility ${r(c.visibility/1609)} mi`,c.weather_code>=95);
@@ -248,7 +254,7 @@ function render(){
     $('now-h').textContent=dayName()+' at midday';
     $('now').innerHTML=i<0?'<div class="box warn">No forecast data for this day.</div>':
       card('Forecast wind',r(H.wind_speed_10m[i])+' mph',`${kt(H.wind_speed_10m[i])} from ${dir(H.wind_direction_10m[i])}`,over(H.wind_speed_10m[i],LIMITS.wind))+
-      card('Forecast gusts',r(H.wind_gusts_10m[i])+' mph',kt(H.wind_gusts_10m[i]),over(H.wind_gusts_10m[i],LIMITS.gust))+
+      card('Forecast gusts (model)',r(H.wind_gusts_10m[i])+' mph',kt(H.wind_gusts_10m[i])+' · model gusts run high vs measured',over(H.wind_gusts_10m[i],LIMITS.gust))+
       card('Temperature',r(H.temperature_2m[i])+'°F','Air at noon')+
       card('UV index',r(H.uv_index[i]),H.uv_index[i]>=11?'Extreme':H.uv_index[i]>=8?'Very high':H.uv_index[i]>=6?'High':H.uv_index[i]>=3?'Moderate':'Low')+
       card('Sky',sky(H.weather_code[i]),'At noon',H.weather_code[i]>=95);
@@ -258,7 +264,7 @@ function render(){
   $('hours-h').textContent=OFF===0?'Next 12 hours':dayName()+' hour by hour';
   const start=OFF===0?Math.max(0,H.time.findIndex(t=>t>=d.current.time.slice(0,13))):Math.max(0,H.time.indexOf(sel()+'T06:00'));
   const count=OFF===0?12:13;
-  $('hours').innerHTML='<table><tr><th>Time</th><th>Wind</th><th>Gusts</th><th>Temp</th><th>UV</th><th>Rain chance</th><th>Sky</th></tr>'+
+  $('hours').innerHTML='<table><tr><th>Time</th><th>Wind</th><th>Model gusts</th><th>Temp</th><th>UV</th><th>Rain chance</th><th>Sky</th></tr>'+
       H.time.slice(start,start+count).map((t,j)=>{const i=start+j,w=H.wind_speed_10m[i],g=H.wind_gusts_10m[i],bad=over(w,LIMITS.wind)||over(g,LIMITS.gust)||H.weather_code[i]>=95;
       return `<tr class="${bad?'warn':''}"><td>${new Date(t+'-10:00').toLocaleTimeString('en-US',{hour:'numeric',timeZone:'Pacific/Honolulu'})}</td><td>${r(w)} mph ${dir(H.wind_direction_10m[i])}</td><td>${r(g)} mph</td><td>${r(H.temperature_2m[i])}°</td><td>${r(H.uv_index[i])}</td><td>${H.precipitation_probability[i]}%</td><td>${sky(H.weather_code[i])}</td></tr>`}).join('')+'</table>';
 }
@@ -299,10 +305,22 @@ async function tides(){
 }
 
 async function alerts(){
+  // Query the marine zone (PHZ114 Oahu Windward Waters) and land zone
+  // (HIZ035 Koolau Windward) directly. The old area=HI query missed the
+  // Small Craft Advisory in effect 2026-12-30 6 PM to 2027-01-01 6 AM HST.
+  const fmt=t=>t?new Date(t).toLocaleString('en-US',{timeZone:'Pacific/Honolulu',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' HST':'';
   try{
-    const d=await get('https://api.weather.gov/alerts/active?area=HI');
-    const hit=d.features.map(f=>f.properties).filter(p=>/Oahu Windward Waters|Koolau Windward/i.test(p.areaDesc)||(/Tsunami|Hurricane|Tropical Storm/i.test(p.event)&&/Oahu/i.test(p.areaDesc)));
-    $('alerts').innerHTML=hit.length?hit.map(p=>`<div class="box warn">${p.event}<div class="muted">${p.headline||''}</div></div>`).join(''):'<div class="box">No active NWS alerts found for windward Oʻahu.</div>';
+    const urls=['https://api.weather.gov/alerts/active?zone=PHZ114,HIZ035','https://api.weather.gov/alerts/active?area=HI'];
+    const seen=new Map(); let ok=0;
+    for(const u of urls){
+      try{const d=await get(u);ok++;for(const f of d.features)seen.set(f.properties.id||f.id,f.properties)}catch(e){}
+    }
+    if(!ok)throw Error('alerts fetch failed');
+    const hit=[...seen.values()].filter(p=>/Oahu Windward Waters|Koolau Windward/i.test(p.areaDesc||'')||(/Tsunami|Hurricane|Tropical Storm/i.test(p.event)&&/Oahu/i.test(p.areaDesc||'')));
+    $('alerts').innerHTML=hit.length?hit.map(p=>{
+      const win=(p.onset||p.effective)?`<div class="muted">${fmt(p.onset||p.effective)}${p.ends||p.expires?' → '+fmt(p.ends||p.expires):''}</div>`:'';
+      return `<div class="box warn">${p.event}${win}<div class="muted">${p.headline||''}</div></div>`}).join('')
+      :'<div class="box">No active NWS alerts for Oahu Windward Waters (PHZ114) or Koolau Windward.</div>';
   }catch(e){$('alerts').innerHTML='<div class="box warn">Alerts did not load. Check weather.gov/hfo before departure.</div>'}
 }
 async function observed(){
