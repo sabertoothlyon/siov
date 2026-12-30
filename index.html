@@ -33,7 +33,7 @@ section{min-width:0}
 .cam video,.cam iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000;object-fit:contain}
 @media (max-width:800px){.cams{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cam{padding:4px}.cam figcaption{font-size:.75rem}}
 /* Wide one-screen: no bottom camera row (ultrawide keeps side-column cameras); ?cams=all forces it back */
-@media (min-width:1200px){body:not(.cams-all) #camhead,body:not(.cams-all) #cams{display:none}}
+@media (min-width:1200px){body:not(.cams-all) #camhead,body:not(.cams-all) #cams{display:none}
 @media (min-width:801px){.cams .cam:nth-child(1){grid-area:1/1}.cams .cam:nth-child(2){grid-area:1/2}.cams .cam:nth-child(3){grid-area:1/3}}
 .cam{cursor:pointer}.cam video{pointer-events:none}
 .cam button{float:right;font:inherit;color:var(--blue);background:none;border:1px solid var(--line);cursor:pointer}
@@ -80,6 +80,20 @@ td,th{padding:.25vh 6px}p{margin:.8vh 0 0}
 .dates button.on{color:#050911;background:#ffaa00;border-color:#ffaa00;font-weight:700}
 .dates button:hover{color:var(--blue)}.dates button.on:hover{color:#050911}
 #daynote{color:#ffaa00}
+@media (min-width:1200px) and (min-height:700px) and (pointer:fine){
+/* Ask a Manual disabled on wide one-screen view for now (code kept; delete this rule to re-enable). Still available on mobile. */
+#manualhead,#manuals{display:none}
+html,body{overflow:hidden}
+.wrap{padding-bottom:1.2vh}
+.cols>section{overflow:hidden}
+h2{margin:.7vh 0 .4vh}
+.box{padding:.55vh 10px}
+.grid{gap:6px}
+.val{font-size:clamp(1.15rem,3vh,2rem)}
+.dates{padding:6px 0 0}
+#alerts .box{margin-top:.6vh;padding:.5vh 10px}
+td,th{padding:.1vh 6px;line-height:1.25}
+.map{width:min(100%,calc(34vh * .74))}}
 </style></head><body><div class="layout"><aside class="side" id="left"></aside><div class="wrap">
 <h1>Kāneʻohe Bay Vessel Weather</h1>
 <div class="muted">Secret Island and Ocean Voyage · <span id="updated">Loading…</span></div>
@@ -90,7 +104,7 @@ td,th{padding:.25vh 6px}p{margin:.8vh 0 0}
 </section><section><h2 id="tides-h">Tides</h2><div class="box scroll" id="tides">Loading…</div>
 <h2 id="hours-h">Next 12 hours</h2><div class="box scroll" id="hours">Loading…</div>
 </section></div>
-<h2>Manuals — Ask the Manual</h2>
+<h2 id="manualhead">Manuals — Ask the Manual</h2>
 <div class="box" id="manuals">
 <p class="muted" style="margin-top:0">Offline equipment manuals. Upload PDF, text, or Markdown manuals while online — text is extracted and stored on this device (IndexedDB), then searchable with no signal. Type an error code or symptom.</p>
 <div class="mrow"><input id="mq" type="search" placeholder="Error code or symptom — e.g. F35, overheating, no start" aria-label="Search manuals"><button id="mgo" type="button">SEARCH</button></div>
